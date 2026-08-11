@@ -1,0 +1,61 @@
+import logging
+import os
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import select
+
+from app.config import get_settings
+from app.database import Base, SessionLocal, engine
+from app.models import Role, User
+from app.routers import auth, dashboard, meetings, tasks, users
+from app.security import hash_password
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+settings = get_settings()
+
+app = FastAPI(
+    title="MeetFlow",
+    description="Gestión interna de reuniones presenciales con transcripción y resúmenes locales.",
+    version="0.1.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+for router in (auth.router, users.router, meetings.router, tasks.router, dashboard.router):
+    app.include_router(router)
+
+
+def bootstrap() -> None:
+    os.makedirs(settings.storage_dir, exist_ok=True)
+    Base.metadata.create_all(engine)
+    with SessionLocal() as db:
+        if db.scalar(select(User).limit(1)) is None:
+            db.add(
+                User(
+                    email=settings.bootstrap_admin_email.lower(),
+                    full_name=settings.bootstrap_admin_name,
+                    hashed_password=hash_password(settings.bootstrap_admin_password),
+                    role=Role.ADMIN,
+                )
+            )
+            db.commit()
+            logger.info("Usuario administrador inicial creado: %s", settings.bootstrap_admin_email)
+
+
+@app.on_event("startup")
+def on_startup() -> None:
+    bootstrap()
+
+
+@app.get("/api/health", tags=["health"])
+def health() -> dict[str, str]:
+    return {"status": "ok"}

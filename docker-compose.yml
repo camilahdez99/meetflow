@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-meetflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-meetflow}
+      POSTGRES_DB: ${POSTGRES_DB:-meetflow}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    # No published port: only reachable from the internal compose network.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-meetflow}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    # Local inference server. Pull the model once:
+    #   docker compose exec ollama ollama pull llama3.1:8b
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-meetflow}:${POSTGRES_PASSWORD:-meetflow}@db:5432/${POSTGRES_DB:-meetflow}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET en el archivo .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b}
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      STORAGE_DIR: /data/recordings
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@meetflow.corp}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?defina BOOTSTRAP_ADMIN_PASSWORD en el archivo .env}
+    volumes:
+      - recordings:/data/recordings
+      - whisper_models:/root/.cache/huggingface
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      # Bind to the loopback/LAN interface of the internal server only.
+      - '${FRONTEND_BIND:-127.0.0.1}:8080:80'
+
+volumes:
+  db_data:
+  ollama_models:
+  recordings:
+  whisper_models:
