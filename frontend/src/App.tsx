@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 
 import { useAuth } from './lib/auth'
+import AccountPage from './pages/AccountPage'
 import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
 import MeetingDetailPage from './pages/MeetingDetailPage'
@@ -25,6 +26,9 @@ function Shell({ children }: { children: React.ReactNode }) {
           </NavLink>
           <NavLink to="/mis-tareas" className={({ isActive }) => (isActive ? 'active' : '')}>
             Mis tareas
+          </NavLink>
+          <NavLink to="/mi-cuenta" className={({ isActive }) => (isActive ? 'active' : '')}>
+            Mi cuenta
           </NavLink>
           {user?.role === 'admin' && (
             <NavLink to="/equipo" className={({ isActive }) => (isActive ? 'active' : '')}>
@@ -70,6 +74,7 @@ export default function App() {
         <Route path="/reuniones/nueva" element={<NewMeetingPage />} />
         <Route path="/reuniones/:id" element={<MeetingDetailPage />} />
         <Route path="/mis-tareas" element={<MyTasksPage />} />
+        <Route path="/mi-cuenta" element={<AccountPage />} />
         {user.role === 'admin' && <Route path="/equipo" element={<TeamPage />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

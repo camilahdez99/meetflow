@@ -87,6 +87,40 @@ def test_member_cannot_create_users(client: TestClient, admin_headers: dict[str,
     assert response.status_code == 403
 
 
+def test_change_own_password(client: TestClient, admin_headers: dict[str, str]) -> None:
+    _create_member(client, admin_headers, "diego@meetflow.corp", "Diego Núñez")
+    token = client.post(
+        "/api/auth/login", json={"email": "diego@meetflow.corp", "password": "secreta123"}
+    ).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Wrong current password is rejected.
+    wrong = client.post(
+        "/api/auth/change-password",
+        headers=headers,
+        json={"current_password": "incorrecta", "new_password": "nuevaclave123"},
+    )
+    assert wrong.status_code == 400
+
+    # Correct current password changes it.
+    ok = client.post(
+        "/api/auth/change-password",
+        headers=headers,
+        json={"current_password": "secreta123", "new_password": "nuevaclave123"},
+    )
+    assert ok.status_code == 204
+
+    # Old password no longer works; the new one does.
+    def _login_status(password: str) -> int:
+        return client.post(
+            "/api/auth/login",
+            json={"email": "diego@meetflow.corp", "password": password},
+        ).status_code
+
+    assert _login_status("secreta123") == 401
+    assert _login_status("nuevaclave123") == 200
+
+
 def test_apply_analysis_assigns_tasks(client: TestClient, admin_headers: dict[str, str], db_session) -> None:
     from app.models import Meeting
 

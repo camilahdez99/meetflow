@@ -9,7 +9,10 @@ export default function TeamPage() {
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>('member')
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [pwEditId, setPwEditId] = useState<string | null>(null)
+  const [pwValue, setPwValue] = useState('')
 
   const reload = useCallback(async () => {
     try {
@@ -22,6 +25,32 @@ export default function TeamPage() {
   useEffect(() => {
     reload()
   }, [reload])
+
+  const startPwEdit = (userId: string) => {
+    setPwEditId(userId)
+    setPwValue('')
+    setError(null)
+    setNotice(null)
+  }
+
+  const savePassword = async (user: User) => {
+    if (pwValue.trim().length < 8) {
+      setError('La nueva contraseña debe tener al menos 8 caracteres.')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      await api.updateUser(user.id, { password: pwValue })
+      setPwEditId(null)
+      setPwValue('')
+      setNotice(`Contraseña actualizada para ${user.full_name}.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No fue posible cambiar la contraseña')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const createUser = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -47,6 +76,7 @@ export default function TeamPage() {
         <h2>Equipo</h2>
       </div>
       {error && <div className="error">{error}</div>}
+      {notice && <div className="notice">{notice}</div>}
 
       <div className="grid two">
         <div className="card">
@@ -58,6 +88,7 @@ export default function TeamPage() {
                 <th>Correo</th>
                 <th>Rol</th>
                 <th>Estado</th>
+                <th>Contraseña</th>
               </tr>
             </thead>
             <tbody>
@@ -83,6 +114,35 @@ export default function TeamPage() {
                     >
                       {user.is_active ? 'Desactivar' : 'Activar'}
                     </button>
+                  </td>
+                  <td>
+                    {pwEditId === user.id ? (
+                      <div className="row" style={{ gap: 6 }}>
+                        <input
+                          type="password"
+                          autoFocus
+                          placeholder="Nueva (mín. 8)"
+                          minLength={8}
+                          style={{ width: 150 }}
+                          value={pwValue}
+                          onChange={(event) => setPwValue(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') savePassword(user)
+                            if (event.key === 'Escape') setPwEditId(null)
+                          }}
+                        />
+                        <button disabled={busy} onClick={() => savePassword(user)}>
+                          Guardar
+                        </button>
+                        <button className="link" disabled={busy} onClick={() => setPwEditId(null)}>
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <button className="link" onClick={() => startPwEdit(user.id)}>
+                        Cambiar
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

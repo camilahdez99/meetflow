@@ -144,12 +144,19 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
   me: () => request<User>('/auth/me'),
+  changePassword: (current_password: string, new_password: string) =>
+    request<void>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password, new_password }),
+    }),
 
   listUsers: () => request<User[]>('/users'),
   createUser: (body: { email: string; full_name: string; password: string; role: Role }) =>
     request<User>('/users', { method: 'POST', body: JSON.stringify(body) }),
-  updateUser: (id: string, body: Partial<{ full_name: string; role: Role; is_active: boolean }>) =>
-    request<User>(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  updateUser: (
+    id: string,
+    body: Partial<{ full_name: string; role: Role; is_active: boolean; password: string }>,
+  ) => request<User>(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
 
   listMeetings: (search?: string) =>
     request<MeetingSummary[]>(`/meetings${search ? `?search=${encodeURIComponent(search)}` : ''}`),
