@@ -35,7 +35,6 @@ export interface Task {
   description: string | null
   assignee_id: string | null
   assignee: User | null
-  due_date: string | null
   status: TaskStatus
   auto_generated: boolean
   created_at: string
@@ -78,14 +77,12 @@ export interface Dashboard {
   total_meetings: number
   total_tasks: number
   done_tasks: number
-  overdue_tasks: number
   completion_rate: number
   by_member: {
     user_id: string
     full_name: string
     total: number
     done: number
-    overdue: number
     pending: number
     completion_rate: number
   }[]
@@ -157,7 +154,7 @@ export const api = {
     }),
 
   listUsers: () => request<User[]>('/users'),
-  createUser: (body: { email: string; full_name: string; password: string; role: Role }) =>
+  createUser: (body: { full_name: string; email?: string; password?: string; role?: Role }) =>
     request<User>('/users', { method: 'POST', body: JSON.stringify(body) }),
   updateUser: (
     id: string,
@@ -167,6 +164,22 @@ export const api = {
   listMeetings: (search?: string) =>
     request<MeetingSummary[]>(`/meetings${search ? `?search=${encodeURIComponent(search)}` : ''}`),
   getMeeting: (id: string) => request<Meeting>(`/meetings/${id}`),
+  downloadMeetingPdf: async (id: string, filename: string) => {
+    const token = tokenStore.get()
+    const headers = new Headers()
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+    const response = await fetch(`/api/meetings/${id}/pdf`, { headers })
+    if (!response.ok) throw new ApiError(`No se pudo generar el PDF (${response.status})`, response.status)
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  },
   createMeeting: (body: {
     title: string
     description?: string | null
@@ -204,7 +217,6 @@ export const api = {
     title: string
     description?: string | null
     assignee_id?: string | null
-    due_date?: string | null
     meeting_id?: string | null
   }) => request<Task>('/tasks', { method: 'POST', body: JSON.stringify(body) }),
   updateTask: (id: string, body: Record<string, unknown>) =>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
-import Recorder from '../components/Recorder'
+import LiveRecorder from '../components/LiveRecorder'
 import TaskTable from '../components/TaskTable'
 import { api, type Meeting, type User } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -58,10 +58,9 @@ export default function MeetingDetailPage() {
     }
   }
 
-  const uploadAudio = async (blob: Blob, filename: string) => {
-    await api.uploadAudio(meeting.id, blob, filename)
-    setNotice('Audio recibido. Transcribiendo y resumiendo localmente…')
+  const onLiveFinal = async () => {
     await reload()
+    setNotice('Transcripción en vivo lista. Genera el resumen y las tareas cuando quieras.')
   }
 
   return (
@@ -75,6 +74,17 @@ export default function MeetingDetailPage() {
           </div>
         </div>
         <div className="row">
+          {(meeting.transcript || meeting.summary) && (
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() =>
+                guard(() => api.downloadMeetingPdf(meeting.id, `acta-${meeting.title}.pdf`), 'PDF descargado')
+              }
+            >
+              Descargar PDF
+            </button>
+          )}
           {meeting.status !== 'completed' && (
             <button
               className="secondary"
@@ -141,8 +151,7 @@ export default function MeetingDetailPage() {
             <ul className="clean">
               {meeting.participants.map((participant) => (
                 <li key={participant.id}>
-                  <strong>{participant.user.full_name}</strong>{' '}
-                  <span className="muted">· {participant.user.email}</span>
+                  <strong>{participant.user.full_name}</strong>
                   {participant.summary && <div className="participant-brief">{participant.summary}</div>}
                 </li>
               ))}
@@ -153,8 +162,11 @@ export default function MeetingDetailPage() {
 
       <div className="card">
         <h3>Captura de la reunión</h3>
-        <Recorder disabled={busy} onFinish={uploadAudio} />
-        <div className="row" style={{ marginTop: 12 }}>
+        <LiveRecorder meetingId={meeting.id} onFinal={onLiveFinal} disabled={busy} />
+        <div className="muted" style={{ margin: '16px 0 6px' }}>
+          ¿Ya tienes un audio grabado? Súbelo y se transcribe en el servidor:
+        </div>
+        <div className="row">
           <input
             ref={fileInputRef}
             type="file"

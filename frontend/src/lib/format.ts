@@ -26,9 +26,6 @@ export const taskStatusLabel: Record<TaskStatus, string> = {
   cancelled: 'Cancelada',
 }
 
-export const isOverdue = (dueDate: string | null, status: TaskStatus) =>
-  Boolean(dueDate) && status !== 'done' && status !== 'cancelled' && new Date(dueDate!) < new Date()
-
 export const toLocalInputValue = (date: Date) => {
   const offset = date.getTimezoneOffset() * 60000
   return new Date(date.getTime() - offset).toISOString().slice(0, 16)

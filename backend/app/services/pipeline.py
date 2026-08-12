@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import re
 import unicodedata
-from datetime import datetime, time, timezone
 
 from sqlalchemy.orm import Session
 
@@ -38,28 +37,12 @@ def match_participant(name: str | None, participants: list[User]) -> User | None
     return None
 
 
-def _parse_due_date(raw: object) -> datetime | None:
-    if not isinstance(raw, str) or not raw.strip():
-        return None
-    try:
-        parsed = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        parsed = datetime.combine(parsed.date(), time(hour=23, minute=59), tzinfo=timezone.utc)
-    return parsed
-
-
 def _short_context(summary: str, max_sentences: int = 3) -> str:
     text = (summary or "").strip()
     if not text:
         return "Reunión procesada; no se generó un resumen general."
     sentences = re.split(r"(?<=[.!?])\s+", text)
     return " ".join(sentences[:max_sentences]).strip()
-
-
-def _format_due(due: datetime | None) -> str:
-    return f" (vence {due.date().isoformat()})" if due else ""
 
 
 def assign_participant_briefs(meeting: Meeting, created: list[Task]) -> None:
@@ -77,7 +60,7 @@ def assign_participant_briefs(meeting: Meeting, created: list[Task]) -> None:
         lines = [f"{first_name}, contexto de «{meeting.title}»: {context}"]
         if my_tasks:
             lines.append(f"Se te asignaron {len(my_tasks)} tarea(s):")
-            lines.extend(f"• {task.title}{_format_due(task.due_date)}" for task in my_tasks)
+            lines.extend(f"• {task.title}" for task in my_tasks)
         else:
             lines.append("No se te asignaron tareas en esta reunión.")
         participant.summary = "\n".join(lines)
@@ -109,7 +92,6 @@ def apply_analysis(db: Session, meeting: Meeting, analysis: llm.MeetingAnalysis)
             title=title[:500],
             description=str(description) if description else None,
             assignee_id=assignee.id if assignee else None,
-            due_date=_parse_due_date(raw_task.get("due_date")),
             auto_generated=True,
         )
         db.add(task)

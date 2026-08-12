@@ -125,9 +125,7 @@ export default function NewMeetingPage() {
                     checked={participantIds.includes(user.id)}
                     onChange={() => toggleParticipant(user.id)}
                   />
-                  <span style={{ color: 'var(--text)' }}>
-                    {user.full_name} <span className="muted">· {user.email}</span>
-                  </span>
+                  <span style={{ color: 'var(--text)' }}>{user.full_name}</span>
                 </label>
               </li>
             ))}

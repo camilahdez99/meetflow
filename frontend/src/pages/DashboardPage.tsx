@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, type Dashboard } from '../lib/api'
-import { useAuth } from '../lib/auth'
 import { formatDate } from '../lib/format'
 
 function greeting(): string {
@@ -35,7 +34,6 @@ function Progress({ value }: { value: number }) {
 }
 
 export default function DashboardPage() {
-  const { user } = useAuth()
   const [data, setData] = useState<Dashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -46,20 +44,15 @@ export default function DashboardPage() {
       .catch((err) => setError(err.message))
   }, [])
 
-  const firstName = user?.full_name?.split(' ')[0] ?? ''
-
   return (
     <>
       <section className="hero">
         <div className="hero-text">
-          <span className="hero-eyebrow">MeetFlow · Gestión interna de reuniones</span>
-          <h1>
-            {greeting()}
-            {firstName ? `, ${firstName}` : ''} 👋
-          </h1>
+          <span className="hero-eyebrow">TodayMind Corp · Gestión interna de reuniones</span>
+          <h1>{greeting()}, equipo 👋</h1>
           <p>
-            Graba o sube el audio de tus reuniones y obtén transcripción, resumen y tareas
-            asignadas automáticamente — todo procesado localmente en tu red.
+            Graben o suban el audio de sus reuniones y obtengan transcripción, resumen y tareas
+            asignadas automáticamente a cada integrante — todo procesado localmente en la red.
           </p>
           <div className="hero-actions">
             <Link to="/reuniones/nueva">
@@ -89,7 +82,6 @@ function DashboardBody({ data }: { data: Dashboard }) {
         <Kpi label="Reuniones registradas" value={data.total_meetings} accent="var(--primary)" />
         <Kpi label="Tareas totales" value={data.total_tasks} />
         <Kpi label="Tareas completadas" value={data.done_tasks} accent="var(--success)" />
-        <Kpi label="Tareas vencidas" value={data.overdue_tasks} accent={data.overdue_tasks > 0 ? 'var(--danger)' : undefined} />
         <Kpi label="Cumplimiento global" value={`${data.completion_rate}%`} accent="var(--primary)" />
       </div>
 
@@ -104,7 +96,6 @@ function DashboardBody({ data }: { data: Dashboard }) {
                 <tr>
                   <th>Integrante</th>
                   <th>Tareas</th>
-                  <th>Vencidas</th>
                   <th>Cumplimiento</th>
                 </tr>
               </thead>
@@ -114,13 +105,6 @@ function DashboardBody({ data }: { data: Dashboard }) {
                     <td>{member.full_name}</td>
                     <td>
                       {member.done}/{member.total}
-                    </td>
-                    <td>
-                      {member.overdue > 0 ? (
-                        <span className="badge danger">{member.overdue}</span>
-                      ) : (
-                        <span className="muted">0</span>
-                      )}
                     </td>
                     <td>
                       <Progress value={member.completion_rate} />

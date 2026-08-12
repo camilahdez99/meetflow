@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, type MeetingSummary } from '../lib/api'
@@ -17,18 +17,35 @@ export default function MeetingsPage() {
   const [search, setSearch] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  const load = useCallback(() => {
+    setLoading(true)
+    api
+      .listMeetings(search || undefined)
+      .then(setMeetings)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  }, [search])
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoading(true)
-      api
-        .listMeetings(search || undefined)
-        .then(setMeetings)
-        .catch((err) => setError(err.message))
-        .finally(() => setLoading(false))
-    }, 250)
+    const timer = setTimeout(load, 250)
     return () => clearTimeout(timer)
-  }, [search])
+  }, [load])
+
+  const remove = async (id: string, title: string) => {
+    if (!confirm(`¿Eliminar la reunión «${title}» y todo su contenido (transcripción y tareas)?`)) return
+    setBusyId(id)
+    setError(null)
+    try {
+      await api.deleteMeeting(id)
+      load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No fue posible eliminar la reunión')
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   return (
     <>
@@ -63,6 +80,7 @@ export default function MeetingsPage() {
                 <th>Lugar</th>
                 <th>Estado</th>
                 <th>Tareas</th>
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -79,6 +97,16 @@ export default function MeetingsPage() {
                     </span>
                   </td>
                   <td>{meeting.task_count}</td>
+                  <td>
+                    <button
+                      className="link"
+                      style={{ color: 'var(--danger)' }}
+                      disabled={busyId === meeting.id}
+                      onClick={() => remove(meeting.id, meeting.title)}
+                    >
+                      Eliminar
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

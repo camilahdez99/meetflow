@@ -40,3 +40,16 @@ def transcribe(audio_path: str) -> str:
         beam_size=settings.whisper_beam_size,
     )
     return "\n".join(segment.text.strip() for segment in segments if segment.text.strip())
+
+
+def transcribe_array(samples) -> str:
+    """Transcribe audio ya decodificado (float32 mono a 16 kHz). Usado por el streaming."""
+    settings = get_settings()
+    model = _load_model()
+    segments, _info = model.transcribe(
+        samples,
+        language=settings.whisper_language or None,
+        vad_filter=True,
+        beam_size=settings.whisper_beam_size,
+    )
+    return " ".join(segment.text.strip() for segment in segments if segment.text.strip())

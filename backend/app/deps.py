@@ -16,13 +16,22 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 def _default_user(db: Session) -> User:
     """Identidad usada cuando la app corre sin credenciales (uso interno en un PC)."""
+    settings = get_settings()
+    # 1) un administrador activo
     user = db.scalar(
         select(User)
         .where(User.role == Role.ADMIN, User.is_active.is_(True))
         .order_by(User.created_at)
     )
+    # 2) el administrador inicial por su correo, aunque esté inactivo
     if user is None:
-        user = db.scalar(select(User).where(User.is_active.is_(True)).order_by(User.created_at))
+        user = db.scalar(select(User).where(User.email == settings.bootstrap_admin_email.lower()))
+    # 3) cualquier administrador
+    if user is None:
+        user = db.scalar(select(User).where(User.role == Role.ADMIN).order_by(User.created_at))
+    # 4) cualquier usuario
+    if user is None:
+        user = db.scalar(select(User).order_by(User.created_at))
     if user is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "No hay usuarios configurados")
     return user
@@ -59,6 +68,9 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 
 def require_admin(user: CurrentUser) -> User:
+    # Sin login (uso interno en un PC) el operador tiene acceso completo.
+    if not get_settings().require_auth:
+        return user
     if user.role != Role.ADMIN:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Se requiere rol de administrador")
     return user

@@ -34,7 +34,7 @@ def my_tasks(db: DbSession, user: CurrentUser) -> list[Task]:
             select(Task)
             .options(selectinload(Task.assignee))
             .where(Task.assignee_id == user.id)
-            .order_by(Task.status, Task.due_date.nulls_last())
+            .order_by(Task.status, Task.created_at.desc())
         )
     )
 
@@ -46,7 +46,6 @@ def create_task(payload: TaskCreate, db: DbSession, user: CurrentUser) -> Task:
         title=payload.title,
         description=payload.description,
         assignee_id=payload.assignee_id,
-        due_date=payload.due_date,
     )
     db.add(task)
     db.flush()

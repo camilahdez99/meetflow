@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { api, type Task, type TaskStatus, type User } from '../lib/api'
-import { formatDate, isOverdue, taskStatusLabel } from '../lib/format'
+import { taskStatusLabel } from '../lib/format'
 
 const STATUSES: TaskStatus[] = ['pending', 'in_progress', 'done', 'blocked', 'cancelled']
 
@@ -24,7 +24,6 @@ export default function TaskTable({
 }: Props) {
   const [title, setTitle] = useState('')
   const [assigneeId, setAssigneeId] = useState('')
-  const [dueDate, setDueDate] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -46,12 +45,10 @@ export default function TaskTable({
       await api.createTask({
         title: title.trim(),
         assignee_id: assigneeId || null,
-        due_date: dueDate ? new Date(`${dueDate}T23:59:00`).toISOString() : null,
         meeting_id: meetingId ?? null,
       })
       setTitle('')
       setAssigneeId('')
-      setDueDate('')
     })
 
   return (
@@ -65,7 +62,6 @@ export default function TaskTable({
             <tr>
               <th>Tarea</th>
               <th>Responsable</th>
-              <th>Vence</th>
               <th>Estado</th>
               <th>Origen</th>
               <th />
@@ -96,13 +92,6 @@ export default function TaskTable({
                         </option>
                       ))}
                     </select>
-                  )}
-                </td>
-                <td>
-                  {isOverdue(task.due_date, task.status) ? (
-                    <span className="badge danger">{formatDate(task.due_date)}</span>
-                  ) : (
-                    formatDate(task.due_date)
                   )}
                 </td>
                 <td>
@@ -156,12 +145,6 @@ export default function TaskTable({
               </option>
             ))}
           </select>
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(event) => setDueDate(event.target.value)}
-            style={{ width: 170 }}
-          />
           <button disabled={busy || !title.trim()} onClick={createTask}>
             Agregar
           </button>

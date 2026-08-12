@@ -1,3 +1,7 @@
+import re
+import unicodedata
+import uuid
+
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
@@ -9,6 +13,11 @@ from app.security import hash_password
 router = APIRouter(prefix="/api/users", tags=["users"])
 
 
+def _slugify(name: str) -> str:
+    normalized = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", ".", normalized.lower()).strip(".")[:40]
+
+
 @router.get("", response_model=list[UserOut])
 def list_users(db: DbSession, _: CurrentUser) -> list[User]:
     return list(db.scalars(select(User).order_by(User.full_name)))
@@ -16,13 +25,19 @@ def list_users(db: DbSession, _: CurrentUser) -> list[User]:
 
 @router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def create_user(payload: UserCreate, db: DbSession, admin: AdminUser) -> User:
-    email = payload.email.lower()
+    if payload.email:
+        email = payload.email.lower()
+    else:
+        # Correo interno único; no se usa para iniciar sesión.
+        email = f"{_slugify(payload.full_name) or 'miembro'}-{uuid.uuid4().hex[:6]}@equipo.meetflow.corp"
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Ya existe un usuario con ese correo")
+    # Contraseña aleatoria cuando no se define (sin login no se utiliza).
+    password = payload.password or uuid.uuid4().hex
     user = User(
         email=email,
         full_name=payload.full_name,
-        hashed_password=hash_password(payload.password),
+        hashed_password=hash_password(password),
         role=payload.role,
     )
     db.add(user)

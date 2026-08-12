@@ -27,9 +27,11 @@ class ChangePasswordRequest(BaseModel):
 
 
 class UserCreate(BaseModel):
-    email: EmailStr
     full_name: str
-    password: str = Field(min_length=8)
+    # Sin login: el correo y la contraseña son opcionales. Si no se envían, el
+    # servidor genera valores internos (no se usan para autenticarse).
+    email: EmailStr | None = None
+    password: str | None = Field(default=None, min_length=8)
     role: Role = Role.MEMBER
 
 
@@ -85,7 +87,6 @@ class TaskCreate(BaseModel):
     title: str
     description: str | None = None
     assignee_id: str | None = None
-    due_date: datetime | None = None
     meeting_id: str | None = None
 
 
@@ -93,7 +94,6 @@ class TaskUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
     assignee_id: str | None = None
-    due_date: datetime | None = None
     status: TaskStatus | None = None
 
 
@@ -104,7 +104,6 @@ class TaskOut(ORMModel):
     description: str | None
     assignee_id: str | None
     assignee: UserOut | None
-    due_date: datetime | None
     status: TaskStatus
     auto_generated: bool
     created_at: datetime
@@ -171,7 +170,6 @@ class MemberCompliance(BaseModel):
     full_name: str
     total: int
     done: int
-    overdue: int
     pending: int
     completion_rate: float
 
@@ -189,7 +187,6 @@ class DashboardOut(BaseModel):
     total_meetings: int
     total_tasks: int
     done_tasks: int
-    overdue_tasks: int
     completion_rate: float
     by_member: list[MemberCompliance]
     by_meeting: list[MeetingCompliance]

@@ -43,9 +43,14 @@ Instrucciones:
   tratados y los resultados reales (cifras, acuerdos). Nada de relleno ni frases genéricas.
 - "decisions": lista de decisiones concretas tomadas. Si no hubo, deja la lista vacía [].
 - "agenda_coverage": para cada punto de la agenda indica si se cubrió y una nota corta.
-- "tasks": TODO compromiso o acción acordada. Cada tarea debe tener un responsable
-  ("assignee") que sea EXACTAMENTE uno de los participantes listados; si nadie quedó
-  claramente a cargo, usa null. Incluye "due_date" solo si se mencionó una fecha.
+- "tasks": TODO compromiso o acción acordada. Para cada tarea:
+    · "title": un título de acción claro, breve y GENÉRICO, redactado por ti. NO copies
+      un fragmento literal de la transcripción; sintetiza la acción en pocas palabras,
+      empezando con un verbo. Ej: "Enviar el reporte de ventas de agosto".
+    · "description": el detalle específico de qué hay que hacer y su contexto, en 1 o 2
+      frases claras y bien redactadas (no un pedazo de la conversación).
+    · "assignee": EXACTAMENTE uno de los participantes listados; si nadie quedó
+      claramente a cargo, usa null.
   No inventes tareas que no se acordaron.
 
 Devuelve solo este JSON:
@@ -53,8 +58,9 @@ Devuelve solo este JSON:
   "summary": "resumen de 3-5 frases",
   "decisions": ["decisión concreta"],
   "agenda_coverage": [{{"title": "título del punto", "covered": true, "notes": "qué se dijo"}}],
-  "tasks": [{{"title": "acción concreta", "description": "contexto breve",
-              "assignee": "nombre exacto del participante o null", "due_date": "YYYY-MM-DD o null"}}]
+  "tasks": [{{"title": "acción concreta y genérica que empieza con verbo",
+              "description": "detalle específico y bien redactado de la tarea",
+              "assignee": "nombre exacto del participante o null"}}]
 }}
 """
 

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import os
+import re
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
@@ -30,7 +31,7 @@ from app.schemas import (
     MeetingUpdate,
     ProcessResult,
 )
-from app.services import llm, pipeline
+from app.services import llm, pdf, pipeline
 
 router = APIRouter(prefix="/api/meetings", tags=["meetings"])
 
@@ -130,6 +131,19 @@ def create_meeting(payload: MeetingCreate, db: DbSession, user: CurrentUser) -> 
 @router.get("/{meeting_id}", response_model=MeetingOut)
 def get_meeting(meeting_id: str, db: DbSession, _: CurrentUser) -> MeetingOut:
     return _to_out(_load_meeting(db, meeting_id))
+
+
+@router.get("/{meeting_id}/pdf")
+def download_pdf(meeting_id: str, db: DbSession, _: CurrentUser) -> Response:
+    """Acta de la reunión (resumen, decisiones, tareas y transcripción) en PDF."""
+    meeting = _load_meeting(db, meeting_id)
+    data = pdf.build_meeting_pdf(meeting)
+    slug = re.sub(r"[^a-z0-9]+", "-", meeting.title.lower()).strip("-")[:50] or "reunion"
+    return Response(
+        content=data,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="acta-{slug}.pdf"'},
+    )
 
 
 @router.patch("/{meeting_id}", response_model=MeetingOut)

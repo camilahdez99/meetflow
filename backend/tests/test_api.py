@@ -50,13 +50,11 @@ def test_meeting_lifecycle_and_dashboard(client: TestClient, admin_headers: dict
             "title": "Enviar reporte",
             "assignee_id": member["id"],
             "meeting_id": meeting["id"],
-            "due_date": (datetime.now(timezone.utc) - timedelta(days=2)).isoformat(),
         },
     ).json()
 
     dashboard = client.get("/api/dashboard", headers=admin_headers).json()
     assert dashboard["total_tasks"] == 1
-    assert dashboard["overdue_tasks"] == 1
 
     updated = client.patch(f"/api/tasks/{task['id']}", headers=admin_headers, json={"status": "done"})
     assert updated.status_code == 200
@@ -64,7 +62,6 @@ def test_meeting_lifecycle_and_dashboard(client: TestClient, admin_headers: dict
 
     dashboard = client.get("/api/dashboard", headers=admin_headers).json()
     assert dashboard["completion_rate"] == 100.0
-    assert dashboard["overdue_tasks"] == 0
 
     member_login = client.post(
         "/api/auth/login", json={"email": "ana@meetflow.corp", "password": "secreta123"}

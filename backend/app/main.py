@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine
 from app.models import Role, User
-from app.routers import auth, dashboard, meetings, tasks, users
+from app.routers import auth, dashboard, meetings, stream, tasks, users
 from app.security import hash_password
 
 logging.basicConfig(level=logging.INFO)
@@ -30,7 +30,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for router in (auth.router, users.router, meetings.router, tasks.router, dashboard.router):
+for router in (auth.router, users.router, meetings.router, tasks.router, dashboard.router, stream.router):
     app.include_router(router)
 
 
