@@ -1,5 +1,6 @@
 import logging
 import os
+import threading
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,6 +11,7 @@ from app.database import Base, SessionLocal, engine
 from app.models import Role, User
 from app.routers import auth, dashboard, meetings, stream, tasks, users
 from app.security import hash_password
+from app.services import llm, transcription
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -51,9 +53,16 @@ def bootstrap() -> None:
             logger.info("Usuario administrador inicial creado: %s", settings.bootstrap_admin_email)
 
 
+def _warmup() -> None:
+    """Precarga modelos (Whisper y Ollama) fuera del hilo principal para no bloquear el arranque."""
+    transcription.warmup()
+    llm.warmup()
+
+
 @app.on_event("startup")
 def on_startup() -> None:
     bootstrap()
+    threading.Thread(target=_warmup, name="warmup", daemon=True).start()
 
 
 @app.get("/api/health", tags=["health"])

@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     max_upload_mb: int = 500
 
     whisper_model: str = "small"
+    # Modelo ligero para la transcripción EN VIVO: prioriza latencia sobre precisión.
+    # "base" va muy fluido en CPU; "tiny" es aún más rápido si hiciera falta.
+    whisper_live_model: str = "base"
+    # Cada cuántos segundos de audio nuevo se transcribe un fragmento en vivo.
+    whisper_live_window_seconds: float = 2.5
     whisper_device: str = "cpu"
     whisper_compute_type: str = "int8"
     whisper_language: str = "es"
@@ -28,8 +33,17 @@ class Settings(BaseSettings):
     whisper_beam_size: int = 1
 
     ollama_url: str = "http://localhost:11434"
-    ollama_model: str = "llama3.1:8b"
+    # qwen2.5:3b da resúmenes analíticos y asignación de tareas mucho más precisos que un
+    # modelo 1b. Para máxima velocidad a costa de calidad, ponga OLLAMA_MODEL=llama3.2:1b.
+    ollama_model: str = "qwen2.5:3b"
     ollama_timeout_seconds: int = 600
+    # Mantener el modelo cargado en memoria entre llamadas evita recargas lentas.
+    ollama_keep_alive: str = "30m"
+    # Tope de tokens generados: un acta no necesita más y acorta el tiempo de respuesta.
+    ollama_num_predict: int = 900
+    # Contexto: en equipos con poca RAM un num_ctx alto (8192) provoca swapping y
+    # dispara el tiempo de generación. 4096 cubre transcripciones típicas sin ahogar la RAM.
+    ollama_num_ctx: int = 4096
 
     bootstrap_admin_email: str = "admin@meetflow.corp"
     bootstrap_admin_password: str = "admin1234"

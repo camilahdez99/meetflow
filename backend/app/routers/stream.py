@@ -27,7 +27,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/meetings", tags=["stream"])
 
 SAMPLE_RATE = 16000
-WINDOW_SAMPLES = SAMPLE_RATE * 6  # transcribe cada ~6 s de audio nuevo
 
 
 def _save_wav(meeting_id: str, pcm: bytes) -> str:
@@ -47,16 +46,21 @@ async def stream_transcription(websocket: WebSocket, meeting_id: str) -> None:
     await websocket.accept()
     db = SessionLocal()
     loop = asyncio.get_event_loop()
+    window_samples = int(SAMPLE_RATE * get_settings().whisper_live_window_seconds)
     pcm = bytearray()
     committed: list[str] = []
     processed = 0  # muestras ya transcritas
+    transcribing = False  # evita solapar transcripciones del mismo stream
 
     async def flush(force: bool) -> None:
-        nonlocal processed
+        nonlocal processed, transcribing
+        if transcribing and not force:
+            return
         total = len(pcm) // 2
         new = total - processed
-        if new <= 0 or (not force and new < WINDOW_SAMPLES):
+        if new <= 0 or (not force and new < window_samples):
             return
+        transcribing = True
         window = bytes(pcm[processed * 2 :])
         processed = total
         arr = np.frombuffer(window, dtype=np.int16).astype(np.float32) / 32768.0
@@ -65,6 +69,8 @@ async def stream_transcription(websocket: WebSocket, meeting_id: str) -> None:
         except Exception:  # noqa: BLE001 - un fragmento fallido no debe cortar la sesión
             logger.exception("Fallo transcribiendo un fragmento en vivo")
             return
+        finally:
+            transcribing = False
         if text.strip():
             committed.append(text.strip())
             try:

@@ -26,6 +26,9 @@ export default function TaskTable({
   const [assigneeId, setAssigneeId] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editDescription, setEditDescription] = useState('')
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true)
@@ -51,6 +54,21 @@ export default function TaskTable({
       setAssigneeId('')
     })
 
+  const startEdit = (task: Task) => {
+    setEditingId(task.id)
+    setEditTitle(task.title)
+    setEditDescription(task.description ?? '')
+  }
+
+  const saveEdit = (taskId: string) =>
+    run(async () => {
+      await api.updateTask(taskId, {
+        title: editTitle.trim(),
+        description: editDescription.trim() || null,
+      })
+      setEditingId(null)
+    })
+
   return (
     <>
       {error && <div className="error">{error}</div>}
@@ -71,8 +89,28 @@ export default function TaskTable({
             {tasks.map((task) => (
               <tr key={task.id}>
                 <td>
-                  <strong>{task.title}</strong>
-                  {task.description && <div className="muted">{task.description}</div>}
+                  {editingId === task.id ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <input
+                        value={editTitle}
+                        disabled={busy}
+                        placeholder="Título de la tarea"
+                        onChange={(event) => setEditTitle(event.target.value)}
+                      />
+                      <textarea
+                        value={editDescription}
+                        disabled={busy}
+                        placeholder="Detalle de la tarea"
+                        style={{ minHeight: 70 }}
+                        onChange={(event) => setEditDescription(event.target.value)}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <strong>{task.title}</strong>
+                      {task.description && <div className="muted">{task.description}</div>}
+                    </>
+                  )}
                 </td>
                 <td>
                   {readOnlyAssignee ? (
@@ -113,15 +151,31 @@ export default function TaskTable({
                   </span>
                 </td>
                 <td>
-                  <button
-                    className="link"
-                    disabled={busy}
-                    onClick={() => {
-                      if (confirm('¿Eliminar la tarea?')) run(() => api.deleteTask(task.id))
-                    }}
-                  >
-                    Eliminar
-                  </button>
+                  {editingId === task.id ? (
+                    <div className="row" style={{ gap: 8 }}>
+                      <button disabled={busy || !editTitle.trim()} onClick={() => saveEdit(task.id)}>
+                        Guardar
+                      </button>
+                      <button className="link" disabled={busy} onClick={() => setEditingId(null)}>
+                        Cancelar
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="row" style={{ gap: 8 }}>
+                      <button className="link" disabled={busy} onClick={() => startEdit(task)}>
+                        Editar
+                      </button>
+                      <button
+                        className="link"
+                        disabled={busy}
+                        onClick={() => {
+                          if (confirm('¿Eliminar la tarea?')) run(() => api.deleteTask(task.id))
+                        }}
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}

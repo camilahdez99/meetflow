@@ -16,6 +16,8 @@ export default function MeetingDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [manualTranscript, setManualTranscript] = useState('')
+  const [editingTranscript, setEditingTranscript] = useState(false)
+  const [transcriptDraft, setTranscriptDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -152,7 +154,6 @@ export default function MeetingDetailPage() {
               {meeting.participants.map((participant) => (
                 <li key={participant.id}>
                   <strong>{participant.user.full_name}</strong>
-                  {participant.summary && <div className="participant-brief">{participant.summary}</div>}
                 </li>
               ))}
             </ul>
@@ -205,8 +206,51 @@ export default function MeetingDetailPage() {
       <div className="grid two">
         <div className="card">
           <h3>Transcripción</h3>
-          {meeting.transcript ? (
-            <div className="transcript">{meeting.transcript}</div>
+          {editingTranscript ? (
+            <>
+              <textarea
+                value={transcriptDraft}
+                onChange={(event) => setTranscriptDraft(event.target.value)}
+                style={{ minHeight: 220 }}
+                placeholder="Corrija aquí la transcripción…"
+              />
+              <div className="row" style={{ marginTop: 8 }}>
+                <button
+                  disabled={busy || !transcriptDraft.trim()}
+                  onClick={async () => {
+                    await guard(() => api.setTranscript(meeting.id, transcriptDraft), 'Transcripción actualizada')
+                    setEditingTranscript(false)
+                  }}
+                >
+                  Guardar cambios
+                </button>
+                <button className="secondary" disabled={busy} onClick={() => setEditingTranscript(false)}>
+                  Cancelar
+                </button>
+              </div>
+            </>
+          ) : meeting.transcript ? (
+            <>
+              <div className="transcript">{meeting.transcript}</div>
+              <div className="row" style={{ marginTop: 10 }}>
+                <button
+                  disabled={busy}
+                  onClick={() => guard(() => api.analyze(meeting.id), 'Resumen y tareas generados')}
+                >
+                  {busy ? 'Procesando…' : 'Generar resumen y tareas'}
+                </button>
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setTranscriptDraft(meeting.transcript ?? '')
+                    setEditingTranscript(true)
+                  }}
+                >
+                  Editar transcripción
+                </button>
+              </div>
+            </>
           ) : (
             <>
               <p className="muted">
@@ -225,15 +269,6 @@ export default function MeetingDetailPage() {
                 Guardar transcripción
               </button>
             </>
-          )}
-          {meeting.transcript && (
-            <button
-              style={{ marginTop: 10 }}
-              disabled={busy}
-              onClick={() => guard(() => api.analyze(meeting.id), 'Resumen y tareas generados')}
-            >
-              {busy ? 'Procesando…' : 'Generar resumen y tareas'}
-            </button>
           )}
         </div>
 

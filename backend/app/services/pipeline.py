@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import re
 import unicodedata
 
 from sqlalchemy.orm import Session
@@ -35,35 +34,6 @@ def match_participant(name: str | None, participants: list[User]) -> User | None
         if user_tokens & target_tokens:
             return user
     return None
-
-
-def _short_context(summary: str, max_sentences: int = 3) -> str:
-    text = (summary or "").strip()
-    if not text:
-        return "Reunión procesada; no se generó un resumen general."
-    sentences = re.split(r"(?<=[.!?])\s+", text)
-    return " ".join(sentences[:max_sentences]).strip()
-
-
-def assign_participant_briefs(meeting: Meeting, created: list[Task]) -> None:
-    """Resumen personalizado por integrante: contexto de la reunión + sus tareas."""
-    context = _short_context(meeting.summary or "")
-    tasks_by_user: dict[str, list[Task]] = {}
-    for task in created:
-        if task.assignee_id:
-            tasks_by_user.setdefault(task.assignee_id, []).append(task)
-
-    for participant in meeting.participants:
-        user = participant.user
-        first_name = user.full_name.split()[0] if user.full_name else "Hola"
-        my_tasks = tasks_by_user.get(user.id, [])
-        lines = [f"{first_name}, contexto de «{meeting.title}»: {context}"]
-        if my_tasks:
-            lines.append(f"Se te asignaron {len(my_tasks)} tarea(s):")
-            lines.extend(f"• {task.title}" for task in my_tasks)
-        else:
-            lines.append("No se te asignaron tareas en esta reunión.")
-        participant.summary = "\n".join(lines)
 
 
 def apply_analysis(db: Session, meeting: Meeting, analysis: llm.MeetingAnalysis) -> list[Task]:
@@ -108,7 +78,6 @@ def apply_analysis(db: Session, meeting: Meeting, analysis: llm.MeetingAnalysis)
                 )
             )
 
-    assign_participant_briefs(meeting, created)
     return created
 
 
