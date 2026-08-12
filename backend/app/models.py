@@ -116,6 +116,8 @@ class Participant(Base):
     meeting_id: Mapped[str] = mapped_column(ForeignKey("meetings.id", ondelete="CASCADE"), index=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     attended: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Resumen personalizado: contexto de la reunión + tareas asignadas a este integrante.
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     meeting: Mapped[Meeting] = relationship(back_populates="participants")
     user: Mapped[User] = relationship()

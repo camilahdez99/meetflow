@@ -59,3 +59,9 @@ def on_startup() -> None:
 @app.get("/api/health", tags=["health"])
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/config", tags=["health"])
+def public_config() -> dict[str, bool]:
+    """Config pública para el frontend (p. ej. si el login está activo)."""
+    return {"require_auth": settings.require_auth}

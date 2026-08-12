@@ -2,12 +2,22 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, type Dashboard } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { formatDate } from '../lib/format'
 
-function Kpi({ label, value }: { label: string; value: string | number }) {
+function greeting(): string {
+  const h = new Date().getHours()
+  if (h < 12) return 'Buenos días'
+  if (h < 19) return 'Buenas tardes'
+  return 'Buenas noches'
+}
+
+function Kpi({ label, value, accent }: { label: string; value: string | number; accent?: string }) {
   return (
     <div className="card kpi-card">
-      <div className="value">{value}</div>
+      <div className="value" style={accent ? { color: accent } : undefined}>
+        {value}
+      </div>
       <div className="label">{label}</div>
     </div>
   )
@@ -25,6 +35,7 @@ function Progress({ value }: { value: number }) {
 }
 
 export default function DashboardPage() {
+  const { user } = useAuth()
   const [data, setData] = useState<Dashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -35,24 +46,51 @@ export default function DashboardPage() {
       .catch((err) => setError(err.message))
   }, [])
 
-  if (error) return <div className="error">{error}</div>
-  if (!data) return <p>Cargando dashboard…</p>
+  const firstName = user?.full_name?.split(' ')[0] ?? ''
 
   return (
     <>
-      <div className="page-header">
-        <h2>Dashboard de cumplimiento</h2>
-        <Link to="/reuniones/nueva">
-          <button>Nueva reunión</button>
-        </Link>
-      </div>
+      <section className="hero">
+        <div className="hero-text">
+          <span className="hero-eyebrow">MeetFlow · Gestión interna de reuniones</span>
+          <h1>
+            {greeting()}
+            {firstName ? `, ${firstName}` : ''} 👋
+          </h1>
+          <p>
+            Graba o sube el audio de tus reuniones y obtén transcripción, resumen y tareas
+            asignadas automáticamente — todo procesado localmente en tu red.
+          </p>
+          <div className="hero-actions">
+            <Link to="/reuniones/nueva">
+              <button>+ Nueva reunión</button>
+            </Link>
+            <Link to="/reuniones">
+              <button className="secondary">Ver reuniones</button>
+            </Link>
+          </div>
+        </div>
+      </section>
 
+      {error && <div className="error">{error}</div>}
+      {!data ? (
+        <p>Cargando dashboard…</p>
+      ) : (
+        <DashboardBody data={data} />
+      )}
+    </>
+  )
+}
+
+function DashboardBody({ data }: { data: Dashboard }) {
+  return (
+    <>
       <div className="grid kpi">
-        <Kpi label="Reuniones registradas" value={data.total_meetings} />
+        <Kpi label="Reuniones registradas" value={data.total_meetings} accent="var(--primary)" />
         <Kpi label="Tareas totales" value={data.total_tasks} />
-        <Kpi label="Tareas completadas" value={data.done_tasks} />
-        <Kpi label="Tareas vencidas" value={data.overdue_tasks} />
-        <Kpi label="Cumplimiento global" value={`${data.completion_rate}%`} />
+        <Kpi label="Tareas completadas" value={data.done_tasks} accent="var(--success)" />
+        <Kpi label="Tareas vencidas" value={data.overdue_tasks} accent={data.overdue_tasks > 0 ? 'var(--danger)' : undefined} />
+        <Kpi label="Cumplimiento global" value={`${data.completion_rate}%`} accent="var(--primary)" />
       </div>
 
       <div className="grid two">

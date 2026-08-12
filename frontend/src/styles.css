@@ -379,3 +379,77 @@ ul.clean li {
 ul.clean li:last-child {
   border-bottom: none;
 }
+
+.hero {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #3b82f6 100%);
+  color: white;
+  border-radius: 16px;
+  padding: 32px 34px;
+  margin-bottom: 22px;
+  box-shadow: 0 18px 40px rgba(37, 99, 235, 0.28);
+}
+
+.hero-eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+  margin-bottom: 10px;
+}
+
+.hero h1 {
+  margin: 0 0 10px;
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.hero p {
+  margin: 0 0 18px;
+  max-width: 620px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hero-actions button {
+  background: white;
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+
+.hero-actions button:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.hero-actions button.secondary {
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.hero-actions button.secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.kpi-card {
+  border-top: 3px solid var(--primary);
+}
+
+.participant-brief {
+  white-space: pre-wrap;
+  margin-top: 6px;
+  padding: 10px 12px;
+  background: var(--surface-alt);
+  border-left: 3px solid var(--primary);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}

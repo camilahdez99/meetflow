@@ -4,6 +4,8 @@ import tempfile
 os.environ.setdefault("DATABASE_URL", f"sqlite:///{tempfile.mkdtemp()}/test.db")
 os.environ.setdefault("STORAGE_DIR", tempfile.mkdtemp())
 os.environ.setdefault("JWT_SECRET", "test-secret")
+# La suite valida el comportamiento con login activo.
+os.environ.setdefault("REQUIRE_AUTH", "true")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

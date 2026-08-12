@@ -24,6 +24,7 @@ export interface Participant {
   id: string
   user_id: string
   attended: boolean
+  summary: string | null
   user: User
 }
 
@@ -124,20 +125,25 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
 
   const response = await fetch(`/api${path}`, { ...options, headers })
-  if (response.status === 401) {
+  // Only treat a 401 as an expired session when we actually sent a token.
+  // A 401 on the login request itself means the credentials were wrong.
+  if (response.status === 401 && token) {
     tokenStore.clear()
     window.location.hash = '#/login'
     throw new ApiError('Sesión expirada', 401)
   }
   if (!response.ok) {
     const detail = await response.json().catch(() => ({}))
-    throw new ApiError(detail.detail ?? `Error ${response.status}`, response.status)
+    const message =
+      typeof detail.detail === 'string' ? detail.detail : `Error ${response.status}`
+    throw new ApiError(message, response.status)
   }
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
 export const api = {
+  config: () => request<{ require_auth: boolean }>('/config'),
   login: (email: string, password: string) =>
     request<{ access_token: string }>('/auth/login', {
       method: 'POST',

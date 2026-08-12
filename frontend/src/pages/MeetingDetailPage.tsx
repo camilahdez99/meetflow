@@ -141,7 +141,9 @@ export default function MeetingDetailPage() {
             <ul className="clean">
               {meeting.participants.map((participant) => (
                 <li key={participant.id}>
-                  {participant.user.full_name} <span className="muted">· {participant.user.email}</span>
+                  <strong>{participant.user.full_name}</strong>{' '}
+                  <span className="muted">· {participant.user.email}</span>
+                  {participant.summary && <div className="participant-brief">{participant.summary}</div>}
                 </li>
               ))}
             </ul>

@@ -18,17 +18,19 @@ from app.config import get_settings
 logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = (
-    "Eres un asistente de actas de reunión para un equipo interno. "
-    "Respondes siempre en español y únicamente con JSON válido, sin texto adicional."
+    "Eres un asistente que redacta actas de reuniones internas. "
+    "Respondes SIEMPRE en español y ÚNICAMENTE con un JSON válido, sin texto adicional, "
+    "sin markdown y sin comentarios. Te basas solo en lo que dice la transcripción: "
+    "nunca inventas datos, nombres, cifras ni compromisos que no aparezcan."
 )
 
 USER_PROMPT = """\
-Analiza la siguiente transcripción de una reunión presencial.
+Analiza esta transcripción de una reunión presencial y extrae un acta.
 
 Agenda planificada:
 {agenda}
 
-Participantes (usa exactamente estos nombres al asignar tareas):
+Participantes (usa EXACTAMENTE estos nombres, tal cual, al asignar tareas):
 {participants}
 
 Transcripción:
@@ -36,13 +38,23 @@ Transcripción:
 {transcript}
 \"\"\"
 
-Devuelve un JSON con esta forma exacta:
+Instrucciones:
+- "summary": resumen ejecutivo BREVE y CONCRETO, de 3 a 5 frases. Menciona los temas
+  tratados y los resultados reales (cifras, acuerdos). Nada de relleno ni frases genéricas.
+- "decisions": lista de decisiones concretas tomadas. Si no hubo, deja la lista vacía [].
+- "agenda_coverage": para cada punto de la agenda indica si se cubrió y una nota corta.
+- "tasks": TODO compromiso o acción acordada. Cada tarea debe tener un responsable
+  ("assignee") que sea EXACTAMENTE uno de los participantes listados; si nadie quedó
+  claramente a cargo, usa null. Incluye "due_date" solo si se mencionó una fecha.
+  No inventes tareas que no se acordaron.
+
+Devuelve solo este JSON:
 {{
-  "summary": "resumen ejecutivo en 5-10 frases",
-  "decisions": ["decisión 1", "decisión 2"],
-  "agenda_coverage": [{{"title": "titulo del punto de agenda", "covered": true, "notes": "que se dijo"}}],
-  "tasks": [{{"title": "acción concreta", "description": "contexto",
-              "assignee": "nombre del participante o null", "due_date": "YYYY-MM-DD o null"}}]
+  "summary": "resumen de 3-5 frases",
+  "decisions": ["decisión concreta"],
+  "agenda_coverage": [{{"title": "título del punto", "covered": true, "notes": "qué se dijo"}}],
+  "tasks": [{{"title": "acción concreta", "description": "contexto breve",
+              "assignee": "nombre exacto del participante o null", "due_date": "YYYY-MM-DD o null"}}]
 }}
 """
 

@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_ttl_minutes: int = 12 * 60
 
+    # Uso interno en un solo equipo: por defecto la app entra sin credenciales.
+    # Ponga REQUIRE_AUTH=true para reactivar el login (el código sigue intacto).
+    require_auth: bool = False
+
     cors_origins: str = "http://localhost:5173"
 
     storage_dir: str = "./data/recordings"
@@ -20,6 +24,8 @@ class Settings(BaseSettings):
     whisper_device: str = "cpu"
     whisper_compute_type: str = "int8"
     whisper_language: str = "es"
+    # beam_size=1 (greedy) es mucho más rápido en CPU; súbalo para más precisión.
+    whisper_beam_size: int = 1
 
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1:8b"

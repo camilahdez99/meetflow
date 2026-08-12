@@ -37,6 +37,6 @@ def transcribe(audio_path: str) -> str:
         audio_path,
         language=settings.whisper_language or None,
         vad_filter=True,
-        beam_size=5,
+        beam_size=settings.whisper_beam_size,
     )
     return "\n".join(segment.text.strip() for segment in segments if segment.text.strip())

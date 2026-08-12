@@ -11,7 +11,7 @@ import NewMeetingPage from './pages/NewMeetingPage'
 import TeamPage from './pages/TeamPage'
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useAuth()
+  const { user, logout, requireAuth } = useAuth()
   return (
     <div className="layout">
       <aside className="sidebar">
@@ -40,9 +40,11 @@ function Shell({ children }: { children: React.ReactNode }) {
         <div className="user">
           <div>{user?.full_name}</div>
           <div>{user?.role === 'admin' ? 'Administrador' : 'Miembro'}</div>
-          <button className="link" onClick={logout} style={{ marginTop: 8, color: '#93c5fd' }}>
-            Cerrar sesión
-          </button>
+          {requireAuth && (
+            <button className="link" onClick={logout} style={{ marginTop: 8, color: '#93c5fd' }}>
+              Cerrar sesión
+            </button>
+          )}
         </div>
       </aside>
       <main className="content">{children}</main>

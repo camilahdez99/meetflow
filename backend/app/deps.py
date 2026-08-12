@@ -3,8 +3,10 @@ from typing import Annotated
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.database import get_db
 from app.models import AuditLog, Role, User
 from app.security import decode_access_token
@@ -12,21 +14,44 @@ from app.security import decode_access_token
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
+def _default_user(db: Session) -> User:
+    """Identidad usada cuando la app corre sin credenciales (uso interno en un PC)."""
+    user = db.scalar(
+        select(User)
+        .where(User.role == Role.ADMIN, User.is_active.is_(True))
+        .order_by(User.created_at)
+    )
+    if user is None:
+        user = db.scalar(select(User).where(User.is_active.is_(True)).order_by(User.created_at))
+    if user is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "No hay usuarios configurados")
+    return user
+
+
 def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
-    if credentials is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "No autenticado")
-    try:
-        payload = decode_access_token(credentials.credentials)
-    except jwt.PyJWTError as exc:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token inválido o expirado") from exc
+    require_auth = get_settings().require_auth
 
-    user = db.get(User, payload.get("sub"))
-    if user is None or not user.is_active:
+    if credentials is not None:
+        try:
+            payload = decode_access_token(credentials.credentials)
+        except jwt.PyJWTError as exc:
+            if not require_auth:
+                return _default_user(db)
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token inválido o expirado") from exc
+        user = db.get(User, payload.get("sub"))
+        if user is not None and user.is_active:
+            return user
+        if not require_auth:
+            return _default_user(db)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuario no válido")
-    return user
+
+    # Sin credenciales: en modo interno devolvemos el admin por defecto.
+    if not require_auth:
+        return _default_user(db)
+    raise HTTPException(status.HTTP_401_UNAUTHORIZED, "No autenticado")
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

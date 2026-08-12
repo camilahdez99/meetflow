@@ -77,6 +77,7 @@ class ParticipantOut(ORMModel):
     id: str
     user_id: str
     attended: bool
+    summary: str | None = None
     user: UserOut
 
 

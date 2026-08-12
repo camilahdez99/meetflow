@@ -6,6 +6,7 @@ import { api, tokenStore, type User } from './api'
 interface AuthState {
   user: User | null
   loading: boolean
+  requireAuth: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => void
 }
@@ -14,18 +15,21 @@ const AuthContext = createContext<AuthState | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
+  const [requireAuth, setRequireAuth] = useState(true)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!tokenStore.get()) {
-      setLoading(false)
-      return
-    }
-    api
+    // Averigua si el login está activo y, en modo interno, entra directo con la
+    // identidad por defecto (me() responde sin token cuando require_auth es false).
+    const configPromise = api
+      .config()
+      .then((cfg) => setRequireAuth(cfg.require_auth))
+      .catch(() => setRequireAuth(true))
+    const mePromise = api
       .me()
       .then(setUser)
       .catch(() => tokenStore.clear())
-      .finally(() => setLoading(false))
+    Promise.all([configPromise, mePromise]).finally(() => setLoading(false))
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {
@@ -39,7 +43,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout])
+  const value = useMemo(
+    () => ({ user, loading, requireAuth, login, logout }),
+    [user, loading, requireAuth, login, logout],
+  )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
