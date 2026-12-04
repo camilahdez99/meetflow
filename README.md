@@ -32,7 +32,8 @@ docker compose exec ollama ollama pull llama3.1:8b   # una sola vez
 ```
 
 La aplicación queda en `http://<servidor>:8080`. Ingrese con `BOOTSTRAP_ADMIN_EMAIL` /
-`BOOTSTRAP_ADMIN_PASSWORD` y cambie la contraseña desde *Equipo*.
+`BOOTSTRAP_ADMIN_PASSWORD` y cambie su contraseña desde *Mi cuenta*. Un administrador
+también puede fijar o restablecer la contraseña de cualquier integrante desde *Equipo*.
 
 > El primer procesamiento descarga el modelo de Whisper (~500 MB para `small`) desde
 > Hugging Face. Si el servidor no tiene salida a Internet, copie el modelo previamente al
